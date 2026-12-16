@@ -1,15 +1,14 @@
 "use client";
 import {useEffect,useState} from "react";
-import {useSearchParams} from "next/navigation";
 import {createClient} from "@supabase/supabase-js";
 import {Truck,MapPin,CheckCircle2,Package} from "lucide-react";
 const steps=["Booked","Vehicle Assigned","In Transit","Reached Destination","Delivered"];
 const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const db=url&&key?createClient(url,key):null;
 export default function TrackPage(){
- const params=useSearchParams(),token=params.get("token");
- const [record,setRecord]=useState<any>(null),[loading,setLoading]=useState(true);
- useEffect(()=>{let active=true;(async()=>{if(!db||!token){setLoading(false);return;}const {data,error}=await db.rpc("get_public_tracking",{p_token:token});if(active){setRecord(!error&&data?.length?data[0]:null);setLoading(false)}})();return()=>{active=false}},[token]);
+ const [token,setToken]=useState<string|null>(null),[record,setRecord]=useState<any>(null),[loading,setLoading]=useState(true);
+ useEffect(()=>{setToken(new URLSearchParams(window.location.search).get("token"))},[]);
+ useEffect(()=>{let active=true;if(token===null)return; (async()=>{if(!db||!token){setLoading(false);return;}const {data,error}=await db.rpc("get_public_tracking",{p_token:token});if(active){setRecord(!error&&data?.length?data[0]:null);setLoading(false)}})();return()=>{active=false}},[token]);
  if(loading)return <main className="track"><section className="trackcard">Loading shipment status…</section></main>;
  if(!record)return <main className="track"><section className="trackcard"><h1>Tracking link unavailable</h1><p>Please check the link or contact the sender.</p></section></main>;
  const current=steps.indexOf(record.status);
